@@ -1,0 +1,12 @@
+{
+  "block.bittersnack.bitter_snack": "Bitter Snack",
+  "item.bittersnack.bitter_snack": "Bitter Snack",
+  "bittersnack.tooltip.header": "Repels nearby Pokémon:",
+  "bittersnack.tooltip.hold_shift": "Hold Shift for details",
+  "bittersnack.tooltip.unseasoned": "Unseasoned: has no effect",
+  "bittersnack.tooltip.type": "%s type ÷%s",
+  "bittersnack.tooltip.egg_group": "%s Egg Group ÷%s",
+  "bittersnack.tooltip.ev.remove": "Species that yield %s EVs: removed",
+  "bittersnack.tooltip.ev.capped": "Species that yield %s EVs: max reduction",
+  "bittersnack.tooltip.ev": "Species that yield %s EVs: repelled"
+}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "bittersnack",
+  "version": "${version}",
+  "name": "Bitter Snack",
+  "description": "A reverse Poké Snack for Cobblemon: its bait seasonings make matching Pokémon less likely to spawn nearby.",
+  "authors": [],
+  "license": "MPL-2.0",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      { "adapter": "kotlin", "value": "com.bittersnack.BitterSnack" }
+    ],
+    "client": [
+      { "adapter": "kotlin", "value": "com.bittersnack.client.BitterSnackClient" }
+    ]
+  },
+  "depends": {
+    "minecraft": "1.21.1",
+    "fabricloader": ">=0.17.2",
+    "fabric-api": "*",
+    "fabric-language-kotlin": ">=1.13.6+kotlin.2.2.20",
+    "cobblemon": ">=1.8.4"
+  }
+}

@@ -1,0 +1,32 @@
+{
+    "type": "cobblemon:cooking_pot",
+    "category": "complex_dishes",
+    "key": {
+        "M": {
+            "tag": "c:drinks/milk"
+        },
+        "P": {
+            "item": "minecraft:poisonous_potato"
+        },
+        "V": {
+            "item": "cobblemon:vivichoke"
+        },
+        "G": {
+            "item": "cobblemon:hearty_grains"
+        }
+    },
+    "pattern": [
+        "MMM",
+        "PVP",
+        "GGG"
+    ],
+    "result": {
+        "id": "bittersnack:bitter_snack"
+    },
+    "seasoningTag": "cobblemon:recipe_filters/bait_seasoning",
+    "seasoningProcessors": [
+        "food_colour",
+        "ingredient",
+        "bitter_bait"
+    ]
+}

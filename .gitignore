@@ -1,0 +1,8 @@
+build/
+.gradle/
+out/
+run/
+run-server/
+.idea/
+*.iml
+.kotlin/
