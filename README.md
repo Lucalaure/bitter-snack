@@ -37,7 +37,7 @@ Pokémon *less* likely to spawn nearby, for natural spawns and for spawns from a
 ```powershell
 ./gradlew build
 ```
-The mod jar goes to `build/libs/bittersnack-0.1.0.jar`. Cobblemon and fabric-language-kotlin must be installed alongside it.
+The mod jar goes to `build/libs/bittersnack-0.1.1.jar`. Cobblemon and fabric-language-kotlin must be installed alongside it.
 
 ## Test in the dev client
 ```powershell
