@@ -27,9 +27,9 @@ object BitterSnackConfig {
     private val gson = GsonBuilder().setPrettyPrinting().create()
     private val path = FabricLoader.getInstance().configDir.resolve("${BitterSnack.MOD_ID}.json")
 
+    /** The active config. Normally set by [load]; the GameTest suite swaps it to test each setting. */
     @Volatile
     var current = BitterSnackConfigData()
-        private set
 
     fun durationTicks(): Long = (current.durationMinutes * 60 * 20).toLong()
 

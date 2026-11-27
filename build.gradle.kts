@@ -15,6 +15,12 @@ architectury {
     fabric()
 }
 
+// Automated in-game tests (Fabric GameTest). Not part of the released jar.
+val gametest: SourceSet = sourceSets.create("gametest") {
+    compileClasspath += sourceSets.main.get().compileClasspath + sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().runtimeClasspath + sourceSets.main.get().output
+}
+
 loom {
     silentMojangMappingsLicense()
     splitEnvironmentSourceSets()
@@ -23,6 +29,9 @@ loom {
         register("bittersnack") {
             sourceSet("main")
             sourceSet("client")
+        }
+        register("bittersnack-gametest") {
+            sourceSet(gametest)
         }
     }
 
@@ -38,6 +47,15 @@ loom {
             server()
             configName = "Bitter Snack Server"
             runDir("run-server")
+        }
+        // ./gradlew runGametest : starts a test server, runs every @GameTest, exits non-zero on failure.
+        register("gametest") {
+            server()
+            configName = "Bitter Snack GameTest"
+            source(gametest)
+            property("fabric-api.gametest")
+            property("fabric-api.gametest.report-file", "${layout.buildDirectory.get().asFile}/gametest/report.xml")
+            runDir("build/gametest")
         }
     }
 }

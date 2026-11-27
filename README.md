@@ -50,3 +50,18 @@ The mod jar goes to `build/libs/bittersnack-0.1.0.jar`. Cobblemon and fabric-lan
    It runs the snack's own spawner with and without Bitter Snacks.
 
 Commands need permission level 2 (cheats on in single player).
+
+## Automated tests
+```powershell
+./gradlew runGametest
+```
+This starts a test server with Cobblemon and runs 36 GameTests (`src/gametest`). They cover:
+- how seasonings are read (same IDs as Cobblemon's processor; first type only; first matching egg group; EV; ignored effects)
+- combining several Bitter Snacks (cap, radius boundary, EV modes)
+- the real natural spawner and the real Poké Snack spawner: every spawn detail's weight is checked against
+  a hand-computed expectation, with and without Bitter Snacks
+- natural/snack toggles, a snack that cancels a matching Poké Snack, expiry, tracking and save/load
+
+**Coverage note:** Cobblemon picks each species by its *highest* weight anywhere in the spawn zone. A Bitter Snack
+only reduces a species if it covers every spot in that zone where the species can spawn. With the default radius
+of 16, it fully affects a Poké Snack up to about 5 blocks away (a snack's zone is 17×17×17).

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "bittersnack-gametest",
+  "version": "1.0.0",
+  "name": "Bitter Snack GameTests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "com.bittersnack.gametest.BitterProfileTests",
+      "com.bittersnack.gametest.BitterInfluenceTests",
+      "com.bittersnack.gametest.SpawnIntegrationTests",
+      "com.bittersnack.gametest.LifecycleTests"
+    ]
+  },
+  "depends": {
+    "bittersnack": "*",
+    "cobblemon": "*",
+    "fabric-gametest-api-v1": "*"
+  }
+}
