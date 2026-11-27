@@ -88,7 +88,7 @@ object TestSupport {
     }
 
     fun config(
-        radius: Int = 16,
+        radius: Int = 8,
         maxReduction: Double = 10.0,
         affects: AffectMode = AffectMode.BOTH,
         evMode: EvMode = EvMode.REMOVE,

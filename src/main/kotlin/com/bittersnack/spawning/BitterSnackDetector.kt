@@ -11,7 +11,7 @@ import com.cobblemon.mod.common.block.entity.PokeSnackBlockEntity
 import net.minecraft.core.BlockPos
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.level.block.state.BlockState
-import kotlin.math.sqrt
+import kotlin.math.abs
 
 /**
  * Hooked into [SpawningInfluenceDetector.detectors]. Cobblemon's spawning zone generator calls this for every
@@ -54,18 +54,22 @@ object BitterSnackDetector : SpawningInfluenceDetector {
         val snacks = BitterSnackTracker.active(input.world)
         if (snacks.isEmpty()) return null
 
-        // Keep snacks whose radius can reach any part of the zone.
-        val center = input.getCenter()
-        val halfDiagonal = sqrt(
-            (input.length * input.length + input.height * input.height + input.width * input.width).toDouble()
-        ) / 2.0
-        val reach = config.radius + halfDiagonal
+        // A snack covers the whole zone when the zone's centre is inside its cube. For a Poké Snack's zone the
+        // centre is the Poké Snack itself, so "within radius of the Poké Snack" is exactly the rule.
+        val center = BlockPos.containing(input.getCenter())
         val sources = snacks
-            .filter { it.blockPos.getCenter().distanceToSqr(center) <= reach * reach }
+            .filter { covers(it.blockPos, center, config.radius) }
             .map { BitterInfluence.Source(it.blockPos, it.profile()) }
             .filter { !it.profile.isEmpty }
 
         if (sources.isEmpty()) return null
-        return BitterInfluence(sources, config.radius, config.maxReduction.toFloat(), config.evMode)
+        return BitterInfluence(sources, config.maxReduction.toFloat(), config.evMode)
     }
+
+    /**
+     * The Bitter Snack's area: a cube of [radius] blocks each way, the same shape as a Poké Snack's spawn area
+     * (17×17×17 at radius 8).
+     */
+    fun covers(snack: BlockPos, point: BlockPos, radius: Int): Boolean =
+        abs(snack.x - point.x) <= radius && abs(snack.y - point.y) <= radius && abs(snack.z - point.z) <= radius
 }

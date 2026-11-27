@@ -15,6 +15,9 @@ Pokémon *less* likely to spawn nearby, for natural spawns and for spawns from a
   - everything else (shiny, IV, nature, bite time, level, rarity bucket and so on) is ignored, as are values ≤ 1
 - **Hook**: one `SpawningInfluenceDetector` added to `SpawningInfluenceDetector.detectors`. Cobblemon asks it for
   every spawn zone, whether the player spawner or a Poké Snack's spawner built it. No mixins.
+- **Area**: the same as a Poké Snack's, a cube 8 blocks each way (17×17×17). Any Poké Snack inside that cube
+  is fully affected; for natural spawns, any spawn zone whose centre is inside it is fully affected. The whole
+  zone is affected at once because Cobblemon picks each species by its highest weight anywhere in the zone.
 - **Lifetime**: nothing eats it. It disappears after `durationMinutes` of game time and drops nothing.
 - **Weights are relative.** Lowering fire types makes everything else relatively more likely. If a Poké Snack
   boosts fire ×10 and a Bitter Snack cuts fire ÷10, they cancel out. Pair them with *different* seasonings.
@@ -22,9 +25,9 @@ Pokémon *less* likely to spawn nearby, for natural spawns and for spawns from a
 ## Config (`config/bittersnack.json`)
 | key | default | meaning |
 |---|---|---|
-| `radius` | 16 | blocks from the Bitter Snack to a spawn position |
+| `radius` | 8 | half-size of the cube around the Bitter Snack (8 = 17×17×17, like a Poké Snack) |
 | `durationMinutes` | 20.0 | lifetime in game-time minutes; 0 = forever |
-| `maxReduction` | 10.0 | total reduction at one position never goes below 1/this |
+| `maxReduction` | 10.0 | combined reduction from all Bitter Snacks never goes below 1/this |
 | `affects` | `BOTH` | `BOTH`, `NATURAL` or `SNACK` |
 | `evMode` | `REMOVE` | `REMOVE` (weight 0) or `CAPPED` (strongest allowed reduction) |
 
@@ -55,13 +58,10 @@ Commands need permission level 2 (cheats on in single player).
 ```powershell
 ./gradlew runGametest
 ```
-This starts a test server with Cobblemon and runs 36 GameTests (`src/gametest`). They cover:
+This starts a test server with Cobblemon and runs the GameTests in `src/gametest`. They cover:
 - how seasonings are read (same IDs as Cobblemon's processor; first type only; first matching egg group; EV; ignored effects)
-- combining several Bitter Snacks (cap, radius boundary, EV modes)
+- combining several Bitter Snacks (cap, EV modes) and the exact edges of the area
 - the real natural spawner and the real Poké Snack spawner: every spawn detail's weight is checked against
   a hand-computed expectation, with and without Bitter Snacks
 - natural/snack toggles, a snack that cancels a matching Poké Snack, expiry, tracking and save/load
-
-**Coverage note:** Cobblemon picks each species by its *highest* weight anywhere in the spawn zone. A Bitter Snack
-only reduces a species if it covers every spot in that zone where the species can spawn. With the default radius
-of 16, it fully affects a Poké Snack up to about 5 blocks away (a snack's zone is 17×17×17).
+- a distance sweep: a Poké Snack 1–8 blocks away is fully affected, 9+ blocks away is not affected at all

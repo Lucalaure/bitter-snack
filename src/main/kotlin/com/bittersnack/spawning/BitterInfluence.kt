@@ -9,38 +9,35 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.max
 
 /**
- * One influence per spawn zone that combines every Bitter Snack near that zone. Each spawn position only takes
- * the snacks within [radius] of it. Their factors multiply, then the total is clamped so it never goes below
- * `1 / maxReduction`. With [EvMode.REMOVE], an EV match sets the weight to 0 and ignores the cap.
+ * One influence per spawn zone, combining every Bitter Snack that covers the zone (see [BitterSnackDetector]).
+ * It applies to the whole zone: Cobblemon picks each species by its highest weight anywhere in the zone, so
+ * reducing only some positions would make the effect depend on distance in a surprising way.
+ *
+ * Factors from all covering snacks multiply, then the total is clamped so it never goes below `1 / maxReduction`.
+ * With [EvMode.REMOVE], an EV match sets the weight to 0 and ignores the cap.
  */
 class BitterInfluence(
     val sources: List<Source>,
-    radius: Int,
     maxReduction: Float,
     val evMode: EvMode
 ) : SpawningInfluence {
     class Source(val pos: BlockPos, val profile: BitterProfile)
 
-    private val radiusSq = radius.toDouble() * radius
     private val minFactor = 1F / max(maxReduction, 1F)
 
-    /** Per-detail results for each source. Lives only as long as this zone, so data reloads are picked up. */
-    private val cache = ConcurrentHashMap<SpawnDetail, Array<BitterProfile.Result>>()
+    /** Per-detail factor. Lives only as long as this zone, so data reloads are picked up. */
+    private val cache = ConcurrentHashMap<SpawnDetail, Float>()
 
-    private fun resultsFor(detail: SpawnDetail): Array<BitterProfile.Result> = cache.getOrPut(detail) {
-        val form = BitterProfile.formOf(detail)
-        Array(sources.size) { i -> if (form == null) BitterProfile.Result.NEUTRAL else sources[i].profile.evaluate(form) }
-    }
+    /** The multiplier applied to [detail] in this zone; also used by the tests. */
+    fun factorFor(detail: SpawnDetail): Float = cache.getOrPut(detail) { compute(detail) }
 
-    /** The multiplier applied to [detail] at [position]; also used by the debug command. */
-    fun factorAt(detail: SpawnDetail, position: BlockPos): Float {
-        val results = resultsFor(detail)
+    private fun compute(detail: SpawnDetail): Float {
+        val form = BitterProfile.formOf(detail) ?: return 1F
         var factor = 1F
         var evExcluded = false
         var touched = false
-        for (i in sources.indices) {
-            if (position.distSqr(sources[i].pos) > radiusSq) continue
-            val result = results[i]
+        for (source in sources) {
+            val result = source.profile.evaluate(form)
             if (result.isNeutral) continue
             touched = true
             factor *= result.factor
@@ -56,6 +53,6 @@ class BitterInfluence(
 
     override fun affectWeight(detail: SpawnDetail, spawnablePosition: SpawnablePosition, weight: Float): Float {
         if (weight <= 0F) return weight
-        return weight * factorAt(detail, spawnablePosition.position)
+        return weight * factorFor(detail)
     }
 }

@@ -35,10 +35,11 @@ import kotlin.math.max
 class SpawnIntegrationTests : FabricGameTest {
     private val placed = mutableListOf<BlockPos>()
 
+    /** Runs with the default config (not whatever config file the test server has) and cleans up placed snacks. */
     private fun isolated(helper: GameTestHelper, body: () -> Unit) {
         placed.clear()
         try {
-            body()
+            withConfig(config()) { body() }
             helper.succeed()
         } finally {
             TestSupport.remove(helper.level, *placed.toTypedArray())
@@ -140,7 +141,7 @@ class SpawnIntegrationTests : FabricGameTest {
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "natural_range")
     fun naturalOutOfRangeHasNoEffect(helper: GameTestHelper) = isolated(helper) {
         val c = center(helper); prepareGround(helper.level, c)
-        bitter(helper, c.offset(40, 0, 0), "chilan_berry")
+        bitter(helper, c.offset(20, 0, 0), "chilan_berry")
         val sut = naturalSpawner(helper, c)
         log(assertWeights("natural/out of range", weightsWithout(sut), weights(sut), { 1F }, minAffected = 0))
     }
@@ -153,36 +154,29 @@ class SpawnIntegrationTests : FabricGameTest {
     }
 
     /**
-     * Cobblemon picks a species by its HIGHEST weight over all positions in the zone. So when a Bitter Snack covers
-     * only part of a zone, a species that can also spawn at an uncovered position is not reduced at all.
-     * Each species must therefore come out either fully reduced or untouched, never in between.
+     * A natural spawn zone is affected as a whole when its centre is inside the Bitter Snack's cube, so a snack
+     * at the very corner of the cube (8,0,8) still reduces every matching species fully, and one at 9 does nothing.
      */
-    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "natural_partial")
-    fun partialCoverageIsAllOrNothingPerSpecies(helper: GameTestHelper) = isolated(helper) {
+    @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "natural_edge")
+    fun naturalZoneEdgeIsAllOrNothing(helper: GameTestHelper) = isolated(helper) {
         val c = center(helper); prepareGround(helper.level, c, half = 20)
-        withConfig(config(radius = 3)) {
-            bitter(helper, c.offset(4, 0, 4), "chilan_berry") // covers one corner of the 8-wide zone
-            val sut = naturalSpawner(helper, c)
-            val before = weightsWithout(sut)
-            val after = weights(sut)
-            var untouchedNormal = 0
-            for ((key, b) in before) {
-                if (b <= 0F) continue
-                val ratio = (after[key] ?: 0F) / b
-                val full = expectedFactor(key.second, Expectation(type = "normal"))
-                assertTrue(abs(ratio - 1F) < 1e-3F || abs(ratio - full) < 1e-3F) {
-                    "${TestSupport.speciesName(key.second)}: ratio $ratio is neither 1 nor $full"
-                }
-                if (full < 1F && abs(ratio - 1F) < 1e-3F) untouchedNormal++
-            }
-            assertTrue(untouchedNormal > 0) { "expected Normal species still spawnable outside the small radius to be untouched" }
-            log("natural/partial coverage: $untouchedNormal normal details untouched because they can spawn outside the radius")
-        }
+        val sut = naturalSpawner(helper, c)
+        val e = Expectation(type = "normal")
+        val before = weightsWithout(sut)
+
+        val corner = c.offset(8, 0, 8)
+        bitter(helper, corner, "chilan_berry")
+        log(assertWeights("natural/corner (8,0,8)", before, weights(sut), { expectedFactor(it, e) }))
+        TestSupport.remove(helper.level, corner); placed.remove(corner)
+
+        val outside = c.offset(9, 0, 0)
+        bitter(helper, outside, "chilan_berry")
+        log(assertWeights("natural/outside (9,0,0)", before, weights(sut), { 1F }, minAffected = 0))
     }
 
     /**
-     * How far from a Poké Snack can a Bitter Snack sit and still fully reduce the snack's spawns with the default
-     * radius? The snack's zone is 17x17x17 around it, and Cobblemon uses each species' highest weight in the zone.
+     * Moves a Bitter Snack away from a Poké Snack one block at a time. With the default area (8 blocks, like a
+     * Poké Snack) it must fully apply at 1–8 blocks and not at all from 9 blocks on: no partial in-between.
      */
     @GameTest(template = FabricGameTest.EMPTY_STRUCTURE, batch = "snack_distance", timeoutTicks = 400)
     fun snackDistanceSweep(helper: GameTestHelper) = isolated(helper) {
@@ -192,28 +186,31 @@ class SpawnIntegrationTests : FabricGameTest {
         val e = Expectation(eggGroups = listOf("field"))
         val before = weightsWithout(sut)
         val results = mutableListOf<String>()
-        var lastFull = -1
-        var fullAtTwo = false
-        withConfig(config(radius = 16)) {
-            for (offset in 1..14) {
-                val pos = c.offset(offset, 0, 0)
+        val wrong = mutableListOf<String>()
+        for (offset in 1..14) {
+            for (pos in listOf(c.offset(offset, 0, 0), c.offset(-offset, 0, offset.coerceAtMost(8)))) {
                 bitter(helper, pos, "rawst_berry")
                 val after = weights(sut)
                 TestSupport.remove(helper.level, pos); placed.remove(pos)
                 var reduced = 0
+                var unchanged = 0
                 var field = 0
                 for ((key, b) in before) {
                     if (b <= 0F || expectedFactor(key.second, e) == 1F) continue
                     field++
-                    if (abs((after[key] ?: 0F) / b - 0.1F) < 1e-3F) reduced++
+                    val ratio = (after[key] ?: 0F) / b
+                    if (abs(ratio - 0.1F) < 1e-3F) reduced++
+                    if (abs(ratio - 1F) < 1e-3F) unchanged++
                 }
-                if (field > 0 && reduced == field) lastFull = offset
-                if (offset == 2) fullAtTwo = reduced == field && field > 0
-                results += "$offset:$reduced/$field"
+                val shouldApply = offset <= 8
+                val ok = field > 0 && if (shouldApply) reduced == field else unchanged == field
+                val label = "${pos.x - c.x},${pos.z - c.z}:$reduced/$field"
+                results += label
+                if (!ok) wrong += label
             }
         }
-        log("snack distance sweep (blocks: field species fully reduced): ${results.joinToString(" ")}; full effect up to $lastFull blocks")
-        assertTrue(fullAtTwo) { "Bitter Snack 2 blocks from a Poké Snack should fully apply: $results" }
+        log("snack distance sweep (dx,dz: field species reduced/total): ${results.joinToString(" ")}")
+        assertTrue(wrong.isEmpty()) { "expected full effect within 8 blocks and none beyond; wrong at $wrong" }
     }
 
     // ---- Poké Snack spawns ----

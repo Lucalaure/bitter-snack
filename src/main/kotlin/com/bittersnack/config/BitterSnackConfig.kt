@@ -11,8 +11,11 @@ enum class AffectMode { BOTH, NATURAL, SNACK }
 enum class EvMode { REMOVE, CAPPED }
 
 class BitterSnackConfigData(
-    /** Blocks from the Bitter Snack to a spawn position for the reduction to apply. */
-    var radius: Int = 16,
+    /**
+     * Size of the Bitter Snack's area: a cube this many blocks each way, like a Poké Snack's (8 = 17×17×17).
+     * A spawn zone whose centre is inside the cube is fully affected; for a Poké Snack that centre is the snack.
+     */
+    var radius: Int = 8,
     /** How long a placed Bitter Snack lasts, in minutes of game time. 0 or less means forever. */
     var durationMinutes: Double = 20.0,
     /** The strongest total reduction at one position, e.g. 10 means weights never drop below 1/10. */

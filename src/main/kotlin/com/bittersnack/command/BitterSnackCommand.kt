@@ -83,13 +83,13 @@ object BitterSnackCommand {
             .sortedBy { it.second }
 
         player.sendSystemMessage(
-            Component.literal("Bitter Snacks near you: ${nearby.size} (radius ${config.radius}, " +
+            Component.literal("Bitter Snacks near you: ${nearby.size} (area ±${config.radius} blocks, " +
                 "cap ÷${BitterDescriptions.formatFactor(config.maxReduction.toFloat())}, affects ${config.affects})")
                 .withStyle(ChatFormatting.UNDERLINE)
         )
 
         for ((snack, distance) in nearby) {
-            val inside = distance <= config.radius
+            val inside = BitterSnackDetector.covers(snack.blockPos, here, config.radius)
             val remaining = snack.ticksRemaining(level.gameTime)?.let { formatTicks(it) } ?: "never expires"
             val pos = snack.blockPos
             player.sendSystemMessage(
